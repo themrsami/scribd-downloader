@@ -34,16 +34,16 @@
 
 ---
 
-## Two ways to use it
+## Ways to use it
 
-Both do the same job and give the same files: PDF, Word (DOCX) and Text, single or bulk downloads, any Scribd link, no login.
+All options use the same downloader capabilities: PDF, Word (DOCX) and Text, single or bulk downloads, any Scribd link, no login.
 
-| | Chrome extension | Python program |
-|---|---|---|
-| **Best for** | Everyone. No setup beyond loading the extension | Scripts, servers and automation |
-| **How you use it** | Click **Download** on a Scribd page, or paste links in the popup | Run one command in a terminal |
-| **Needs** | Chrome 120+ | Python 3.10+ and Chrome |
-| **Guide** | [extension/README.md](extension/README.md) | [Installation](#installation) and [Usage](#usage) below |
+| | Chrome extension | Python program | Local webapp |
+|---|---|---|---|
+| **Best for** | Everyone. No setup beyond loading the extension | Scripts, servers and automation | Local browser UI for pasting links and downloading files |
+| **How you use it** | Click **Download** on a Scribd page, or paste links in the popup | Run one command in a terminal | Run `start.bat`, paste links at `http://127.0.0.1:6719/` |
+| **Needs** | Chrome 120+ | Python 3.10+ and Chrome | Python 3.10+ and Chrome |
+| **Guide** | [extension/README.md](extension/README.md) | [Installation](#installation) and [Usage](#usage) below | [Local webapp](#local-webapp) |
 
 ### Chrome extension
 
@@ -71,6 +71,21 @@ To install it, open `chrome://extensions`, turn on **Developer mode**, click **L
 pip install -r requirements.txt
 python scribd-downloader.py https://www.scribd.com/document/123456789/Document-Title --format pdf,docx
 ```
+
+### Local webapp
+
+A small localhost web UI (v1) that uses the same Python/Selenium downloader.
+
+```bat
+installar.bat
+start.bat
+```
+
+- `installar.bat` installs Python requirements and syncs the repo with `git pull --ff-only` (when git is available).
+- `start.bat` starts the app on `http://127.0.0.1:6719/` and opens it in your browser.
+- Paste one or more Scribd links, choose format (PDF/TXT/DOCX), and download the generated files.
+- Converted files are saved in `downloads/` and also shown as download links in the UI.
+- Runs locally only (`127.0.0.1`) and uses your installed Chrome.
 
 The rest of this page documents the Python program.
 
