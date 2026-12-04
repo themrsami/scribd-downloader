@@ -1,50 +1,30 @@
 # Python
 __pycache__/
-*.py[cod]
-*$py.class
-*.so
+*.pyc
+*.pyo
+*.pyd
 .Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
+.eggs/
+dist/
+build/
 
-# Virtual environments
-venv/
-ENV/
-env/
+# Virtual envs
 .venv/
-.venv*/
+venv/
+env/
 
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
+# App runtime
+downloads/*
+!downloads/.gitkeep
+scribd-debug-*.png
+scribd-debug-*.html
 
-# OS
+# OS/editor
 .DS_Store
 Thumbs.db
-
-# PDF outputs (don't commit downloaded PDFs)
-*.pdf
-
-# Local runtime caches
-.selenium/
-.tmp-python/
-.chrome-inspect/
-.chrome-runtime-profile/
-.chrome-pdf-check/
-scribd-chrome-profile-*/
-
+.vscode/
+.idea/
+*.log
+.env
+.env.*
