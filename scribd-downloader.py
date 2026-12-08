@@ -85,6 +85,15 @@ def build_chrome_options(runtime_profile_dir):
     options.add_argument("--hide-scrollbars")
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
     options.add_experimental_option("useAutomationExtension", False)
+
+    # Allow overriding Chrome/Chromium binary (useful on Linux/Termux/Debian).
+    chrome_bin = (
+        os.getenv("CHROME_BIN")
+        or os.getenv("SCRIBD_CHROME_BIN")
+        or os.getenv("GOOGLE_CHROME_BIN")
+    )
+    if chrome_bin:
+        options.binary_location = chrome_bin
     return options
 
 

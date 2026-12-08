@@ -76,16 +76,42 @@ python scribd-downloader.py https://www.scribd.com/document/123456789/Document-T
 
 A small localhost web UI (v1) that uses the same Python/Selenium downloader.
 
+**Windows (Command Prompt / PowerShell):**
+
 ```bat
 installar.bat
 start.bat
 ```
 
-- `installar.bat` installs Python requirements and syncs the repo with `git pull --ff-only` (when git is available).
-- `start.bat` starts the app on `http://127.0.0.1:6719/` and opens it in your browser.
+**Linux / Debian (one command):**
+
+```bash
+chmod +x run.sh install.sh start.sh  # first time only
+./run.sh
+```
+
+Or step-by-step: `./install.sh` then `./start.sh`
+
+**Termux (Android, one command):**
+
+```bash
+pkg update
+pkg install git python chromium
+# If needed: pkg install clang make (for some Python deps)
+chmod +x run.sh install.sh start.sh  # first time only
+./run.sh
+```
+
+Or step-by-step: `./install.sh` then `./start.sh`
+
+Notes:
+- Set `CHROME_BIN` if Chrome/Chromium is not found automatically, e.g. `export CHROME_BIN=/usr/bin/chromium` (Debian) or `export CHROME_BIN=/data/data/com.termux/files/usr/bin/chromium` (Termux). You can also set `SCRIBD_CHROME_BIN` or `GOOGLE_CHROME_BIN`.
+- The webapp runs on `http://127.0.0.1:6719/` by default. Override with `SCRIBD_WEB_HOST`/`SCRIBD_WEB_PORT` if needed.
+- On Debian/Ubuntu you typically need Chromium/Chrome installed (e.g. `sudo apt install chromium chromium-driver` or install Google Chrome). Selenium Manager may download a matching driver, but a system browser is still required.
+- On Termux, `chromium` is the common package; performance can be limited on low-end devices.
 - Paste one or more Scribd links, choose format (PDF/TXT/DOCX), and download the generated files.
 - Converted files are saved in `downloads/` and also shown as download links in the UI.
-- Runs locally only (`127.0.0.1`) and uses your installed Chrome.
+- Runs locally only by default (`127.0.0.1`) and uses your installed Chrome/Chromium.
 
 The rest of this page documents the Python program.
 
@@ -116,8 +142,10 @@ The rest of this page documents the Python program.
 ## Requirements
 
 - Python 3.10 or higher
-- Google Chrome browser installed
-- Chrome WebDriver (auto-managed by Selenium)
+- Google Chrome (or Chromium) installed
+  - **Debian/Ubuntu (example):** `sudo apt update && sudo apt install chromium` (package name may vary). You may also need matching ChromeDriver in some setups; Selenium Manager often handles it.
+  - **Termux:** `pkg install chromium` (and `pkg install python git`). Set `CHROME_BIN` if auto-detection fails (commonly `export CHROME_BIN=$(command -v chromium || command -v chromium-browser)`).
+- Chrome WebDriver (auto-managed by Selenium in most cases)
 
 ---
 
@@ -319,6 +347,14 @@ The script uses Selenium Manager to auto-download ChromeDriver. If you face issu
 ```bash
 pip install --upgrade selenium
 ```
+
+### Browser/Chrome not found (Linux/Termux)
+Set the browser binary explicitly, for example:
+```bash
+export CHROME_BIN=/usr/bin/chromium        # Debian/Ubuntu (typical)
+export CHROME_BIN=$(command -v chromium)   # Termux (typical)
+```
+You can also use `SCRIBD_CHROME_BIN` or `GOOGLE_CHROME_BIN`. Then run the app again.
 
 ### "Invalid Scribd URL"
 Links from `de.scribd.com`, `es.scribd.com` and other locale sites, links without `www`, and links without a title are all supported. Only real document links work (`/document/<id>`, `/doc/<id>`); profile, search and book/audiobook pages are not documents.
