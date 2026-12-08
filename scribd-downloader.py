@@ -85,6 +85,15 @@ def build_chrome_options(runtime_profile_dir):
     options.add_argument("--hide-scrollbars")
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
     options.add_experimental_option("useAutomationExtension", False)
+
+    # Allow overriding Chrome/Chromium binary (useful on Linux/Termux/Debian).
+    chrome_bin = (
+        os.getenv("CHROME_BIN")
+        or os.getenv("SCRIBD_CHROME_BIN")
+        or os.getenv("GOOGLE_CHROME_BIN")
+    )
+    if chrome_bin:
+        options.binary_location = chrome_bin
     return options
 
 
@@ -2929,13 +2938,29 @@ def collect_urls(args, input_func=input, stdin=None):
     return urls
 
 
-def download_document(job, formats, output_dir):
-    """
-    Export one Scribd document in the requested formats.
+BLOCKED_URL_PATTERNS = [
+    "*plausible.io/*",
+    "*google-analytics.com/*",
+    "*googletagmanager.com/*",
+    "*doubleclick.net/*",
+    "*facebook.net/*",
+    "*hotjar.com/*",
+]
 
-    Returns:
-        Dict mapping format -> saved absolute path.
-    """
+
+def create_browser(runtime_profile_dir):
+    """Create a Chrome WebDriver for Scribd export."""
+    options = build_chrome_options(runtime_profile_dir)
+    driver = webdriver.Chrome(options=options)
+    try:
+        driver.execute_cdp_cmd("Network.enable", {})
+        driver.execute_cdp_cmd("Network.setBlockedURLs", {"urls": BLOCKED_URL_PATTERNS})
+    except Exception:
+        pass
+    return driver
+
+
+def _download_with_driver(driver, job, formats, output_dir):
     info = job["info"]
     converted_url = info["embed_url"]
     output_paths = {
@@ -2951,97 +2976,60 @@ def download_document(job, formats, output_dir):
     extracted_pages = []
     wants_content = any(fmt in output_paths for fmt in ("txt", "docx"))
 
-    with tempfile.TemporaryDirectory(
-        prefix="scribd-chrome-profile-"
-    ) as runtime_profile_dir:
-        driver = None
+    driver.get(converted_url)
+    detected = wait_for_document_ready(driver)
+    print(f"Viewer ready: {detected} page(s) detected.")
 
-        try:
-            print("\nStarting Chrome browser...")
+    hide_cookie_dialogs(driver)
+    print("Cookie dialogs hidden.")
 
-            options = build_chrome_options(
-                runtime_profile_dir
-            )
+    total_pages = driver.execute_script(
+        """
+        return document.querySelectorAll('.outer_page').length;
+        """
+    )
 
-            driver = webdriver.Chrome(
-                options=options
-            )
-
-            driver.get(converted_url)
-            detected = wait_for_document_ready(driver)
-            print(f"Viewer ready: {detected} page(s) detected.")
-
-            hide_cookie_dialogs(driver)
-            print("Cookie dialogs hidden.")
-
-            total_pages = driver.execute_script(
-                """
-                return document.querySelectorAll('.outer_page').length;
-                """
-            )
-
-            if total_pages == 0:
-                raise RuntimeError(
-                    diagnose_load_failure(
-                        driver,
-                        os.path.join(output_dir, f"scribd-debug-{info['doc_id']}"),
-                    )
-                )
-
-            prepare_document_for_print(driver)
-
-            inject_print_styles(driver)
-
-            if "pdf" in output_paths:
-                print(
-                    f"\nSaving PDF as: {output_paths['pdf']}"
-                )
-                print(
-                    "  Export mode: "
-                    "Individual document pages"
-                )
-                print("  Margins: None")
-                print(
-                    "  Headers/Footers: Disabled"
-                )
-                print(
-                    "  ChromeDriver command timeout: "
-                    f"{DEFAULT_CDP_TIMEOUT_SECONDS}s"
-                )
-            else:
-                print("\nReading document text and images...")
-
-            driver.execute_script(
-                "window.scrollTo(0, 0)"
-            )
-
-            def collect_batch(page_numbers):
-                extracted_pages.extend(
-                    extract_page_content(driver, page_numbers)
-                )
-
-            saved_path = save_pdf_pages_individually(
+    if total_pages == 0:
+        raise RuntimeError(
+            diagnose_load_failure(
                 driver,
-                output_paths.get("pdf", ""),
-                write_pdf="pdf" in output_paths,
-                on_batch_loaded=collect_batch if wants_content else None,
+                os.path.join(output_dir, f"scribd-debug-{info['doc_id']}"),
             )
+        )
 
-            if "pdf" in output_paths:
-                if not saved_path:
-                    raise RuntimeError(
-                        "PDF export failed."
-                    )
-                saved["pdf"] = saved_path
-                print(
-                    "PDF saved successfully to: "
-                    f"{saved_path}"
-                )
+    prepare_document_for_print(driver)
 
-        finally:
-            if driver is not None:
-                driver.quit()
-                print("Browser closed.")
+    inject_print_styles(driver)
+
+    if "pdf" in output_paths:
+        print(f"\nSaving PDF as: {output_paths['pdf']}")
+        print("  Export mode: Individual document pages")
+        print("  Margins: None")
+        print("  Headers/Footers: Disabled")
+        print(
+            "  ChromeDriver command timeout: "
+            f"{DEFAULT_CDP_TIMEOUT_SECONDS}s"
+        )
+    else:
+        print("\nReading document text and images...")
+
+    driver.execute_script("window.scrollTo(0, 0)")
+
+    def collect_batch(page_numbers):
+        extracted_pages.extend(extract_page_content(driver, page_numbers))
+
+    saved_path = save_pdf_pages_individually(
+        driver,
+        output_paths.get("pdf", ""),
+        write_pdf="pdf" in output_paths,
+        on_batch_loaded=collect_batch if wants_content else None,
+    )
+
+    if "pdf" in output_paths:
+        if not saved_path:
+            raise RuntimeError("PDF export failed.")
+        saved["pdf"] = saved_path
+        print(f"PDF saved successfully to: {saved_path}")
 
     if "txt" in output_paths:
         saved["txt"] = write_text_file(extracted_pages, output_paths["txt"])
@@ -3053,6 +3041,31 @@ def download_document(job, formats, output_dir):
         print(f"DOCX saved successfully to: {saved['docx']}")
 
     return saved
+
+
+def download_document(job, formats, output_dir, driver=None):
+    """
+    Export one Scribd document in the requested formats.
+
+    If a driver is provided, it is reused and not closed (caller owns it).
+    Returns:
+        Dict mapping format -> saved absolute path.
+    """
+    if driver is not None:
+        return _download_with_driver(driver, job, formats, output_dir)
+
+    with tempfile.TemporaryDirectory(
+        prefix="scribd-chrome-profile-"
+    ) as runtime_profile_dir:
+        browser = None
+        try:
+            print("\nStarting Chrome browser...")
+            browser = create_browser(runtime_profile_dir)
+            return _download_with_driver(browser, job, formats, output_dir)
+        finally:
+            if browser is not None:
+                browser.quit()
+                print("Browser closed.")
 
 
 def print_invalid_url_help(invalid_urls):

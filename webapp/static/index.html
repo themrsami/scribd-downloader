@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scribd Downloader</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <p class="eyebrow">Local webapp · 127.0.0.1:6719</p>
+      <h1>Scribd Downloader</h1>
+      <p class="sub">Paste Scribd document link(s), convert, and download the generated file. Uses the existing Scribd downloader engine.</p>
+    </header>
+
+    <section class="card">
+      <label for="urls" class="label">Scribd links <span class="muted">(one per line)</span></label>
+      <textarea id="urls" rows="6" placeholder="https://www.scribd.com/document/123456789/Document-Title"></textarea>
+
+      <div class="row">
+        <label class="field">
+          <span class="label">Format</span>
+          <select id="format">
+            <option value="pdf" selected>PDF</option>
+            <option value="txt">TXT</option>
+            <option value="docx">DOCX</option>
+            <option value="pdf,txt,docx">PDF + TXT + DOCX</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button id="convert" class="btn">Convert & Save</button>
+        </div>
+      </div>
+
+      <p class="note">Files are saved to the local <code>downloads/</code> folder and offered as browser downloads. Only use documents you have the right to access.</p>
+    </section>
+
+    <section class="card" id="statusCard" hidden>
+      <div class="statusHead">
+        <div>
+          <p class="label">Status</p>
+          <h2 id="statusText">Queued</h2>
+        </div>
+        <span id="badge" class="badge">queued</span>
+      </div>
+      <div id="files" class="files"></div>
+      <div id="errors" class="errors"></div>
+      <div id="timings" class="timings"></div>
+      <details class="logWrap">
+        <summary>Activity log</summary>
+        <pre id="log" class="log"></pre>
+      </details>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
