@@ -17,6 +17,8 @@ export function studocuInfo() {
 }
 
 export function studocuPrepare() {
+  // The extension's own Download button is added to this tab too; keep it out of the files.
+  document.querySelectorAll('[data-scribd-downloader]').forEach((el) => el.remove());
   document.getElementById('sdl-style')?.remove();
   const style = document.createElement('style');
   style.id = 'sdl-style';
@@ -33,7 +35,7 @@ export function studocuPrepare() {
         height: auto !important; overflow: visible !important;
         -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
       }
-      body > *:not(#sdl-root) { display: none !important; }
+      html > *:not(head):not(body), body > *:not(#sdl-root) { display: none !important; }
       #sdl-root { position: static !important; }
       #sdl-root .sdl-page { display: none !important; }
       #sdl-root .sdl-page[data-sdl-target] { display: block !important; }
@@ -48,13 +50,20 @@ export function studocuPrepare() {
   return true;
 }
 
-/** Scroll a page into view so Studocu loads it; report whether it is ready. */
+/**
+ * Scroll a page into view so Studocu loads it; report whether it is ready.
+ * Pages beyond the free preview arrive as a pre-blurred picture
+ * (/pages/blurred/...) with no page content: those are reported as locked.
+ */
 export function studocuLoadPage(index) {
   const wrapper = document.querySelectorAll('#page-container > [data-page-index]')[index];
   if (!wrapper) return { exists: false, loaded: false };
   wrapper.scrollIntoView({ block: 'center' });
   const content = wrapper.querySelector('.pc');
-  if (!content) return { exists: true, loaded: false };
+  if (!content) {
+    const blurred = Array.from(wrapper.querySelectorAll('img')).some((image) => /\/blurred\//.test(image.src));
+    return { exists: true, loaded: false, locked: blurred };
+  }
   const images = Array.from(content.querySelectorAll('img'));
   const fonts = document.fonts ? document.fonts.status === 'loaded' : true;
   return { exists: true, loaded: images.every((image) => image.complete) && fonts };

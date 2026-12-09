@@ -135,7 +135,7 @@ Same as the Python downloader's Word and Text export:
 Also:
 
 - Scribd books, audiobooks, podcasts and magazines cannot be saved: they are protected store items, not uploaded documents.
-- Studocu: pages that Studocu does not show to your browser (Premium pages when you are not signed in to Premium) are not saved. The extension never unlocks them.
+- Studocu: pages that Studocu does not show to your browser are not saved: Premium pages, and pages Studocu blurs once your free preview limit is used up. Those pages are skipped and counted, never unlocked; they appear in the file once your Studocu account can see them.
 - Downloads run one document at a time.
 - Keep Chrome open until a download finishes. Closing the browser, or the background tab, stops it.
 
@@ -143,6 +143,8 @@ Also:
 
 **1.2.0**
 
+- Fixed: the extension's own Download button could appear in Studocu PDFs.
+- Blurred (preview-limited) Studocu pages are recognised at once and counted as locked.
 - New: Studocu documents. Paste a Studocu link or click the button on a Studocu document page; you get the same PDF, Word and Text files. Pages Studocu does not show to your browser are skipped and counted in the result.
 
 **1.1.0**

@@ -290,7 +290,7 @@ async function exportStudocu({ job, evaluate, send, printPage, waitForCount, fai
     let state;
     for (;;) {
       state = await evaluate(studocuLoadPage, index);
-      if (state.loaded || !state.exists || Date.now() > deadline) break;
+      if (state.loaded || state.locked || !state.exists || Date.now() > deadline) break;
       await sleep(200);
     }
     if (!state.loaded) {

@@ -8,6 +8,7 @@
   window.__scribdDownloaderButton = true;
 
   const host = document.createElement('div');
+  host.setAttribute('data-scribd-downloader', '');
   host.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483647;';
   const root = host.attachShadow({ mode: 'closed' });
   root.innerHTML = `
