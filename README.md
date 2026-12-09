@@ -1,8 +1,10 @@
 <p align="center">
   <img src="assets/scribd.svg" alt="Scribd" width="200">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="assets/studocu.svg" alt="Studocu" width="200">
 </p>
 
-<h1 align="center">Scribd Downloader</h1>
+<h1 align="center">Scribd &amp; Studocu Downloader</h1>
 
 <p align="center">
   <b>Download Scribd documents and presentations, and Studocu documents, as PDF, TXT or DOCX for free - Fast, automated, and runs in background!</b>
