@@ -99,7 +99,8 @@ def parse_scribd_url(url):
     Parse a Scribd document URL.
 
     Accepts any scribd.com subdomain (www, de, es, fr, ...), http or https,
-    a missing scheme, a missing title slug, and the legacy /doc/ path.
+    a missing scheme, a missing title slug, the legacy /doc/ path and
+    /presentation/ links.
     Lookalike hosts such as notscribd.com are rejected.
 
     Returns:
@@ -121,7 +122,13 @@ def parse_scribd_url(url):
     if parsed.scheme not in {"http", "https"} or not is_scribd_host(parsed.hostname):
         return None
 
-    match = re.match(r"^/(?:document|doc|embeds)/(\d+)(?:/([^/?#]*))?", parsed.path)
+    # Documents, old /doc/ links, presentations and the viewer links all
+    # share one id space and open in the same /embeds/<id>/content viewer.
+    match = re.match(
+        r"^/(?:mobile/)?(?:document|doc|presentation|embeds|fullscreen)/(\d+)(?:/([^/?#]*))?",
+        parsed.path,
+        re.IGNORECASE,
+    )
     if not match:
         return None
 

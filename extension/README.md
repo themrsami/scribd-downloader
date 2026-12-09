@@ -1,6 +1,6 @@
 # Scribd Downloader - Chrome extension
 
-The same downloader as [`scribd-downloader.py`](../scribd-downloader.py), as a Chrome extension. No Python, no terminal: open a Scribd document and click **Download**.
+The same downloader as [`scribd-downloader.py`](../scribd-downloader.py), as a Chrome extension. No Python, no terminal: open a Scribd document or presentation and click **Download**.
 
 It is not affiliated with Scribd.
 
@@ -9,20 +9,20 @@ It is not affiliated with Scribd.
 Everything the Python downloader does:
 
 - **PDF, Word and Text** - an exact PDF copy, an editable `.docx`, or plain `.txt`. Pick one or several.
-- **One click** - a Download button appears on Scribd document pages, and in the toolbar popup.
+- **One click** - a Download button appears on Scribd document and presentation pages, and in the toolbar popup.
 - **Bulk download** - paste many links at once. Duplicates are skipped, a failed document does not stop the rest.
-- **Any Scribd link** - `www`, locale sites (`de.`, `es.`, `fr.` ...), links without `https://` or a title, old `/doc/` links, and private shared links with `secret_password`.
+- **Any Scribd link** - documents (`/document/`), presentations (`/presentation/`), old `/doc/`, `/fullscreen/` and `/mobile/document/` links, embed links (`/embeds/.../content`), locale sites (`de.`, `es.`, `fr.` ...), links without `https://` or a title, and private shared links with `secret_password`. Book and audiobook links get a clear message instead (they are protected ebooks, not page documents).
 - **Clear errors** - if a document does not load, it says why: deleted document, "verify you are human" check, blocked network, wrong password, or login page.
 - **Progress, cancel and retry** - page-by-page progress in the popup and on the toolbar icon.
 - **No login, no server** - everything runs in your own browser. Nothing is sent anywhere except to Scribd.
 
 ## Screenshots
 
-| On a Scribd page | Bulk download in progress |
+| On a Scribd presentation | Bulk download in progress |
 |------------------|---------------------------|
 | ![Popup on a Scribd document page](screenshots/popup-this-page.png) | ![Bulk download with progress, an error and finished items](screenshots/popup-bulk-progress.png) |
 
-The Download button that appears on Scribd document pages, after a download:
+The Download button that appears on Scribd document and presentation pages, after a download:
 
 ![In-page button showing "Saved to Downloads"](screenshots/page-button-saved.png)
 
@@ -34,6 +34,9 @@ Measured on one Windows 11 machine with Chrome 157. Times depend on your connect
 |----------|------:|---------|----------:|------------------:|
 | Resume template | 2 | PDF + Word + Text | 3 s | - |
 | Workday course manual | 307 | PDF + Word + Text | 80 s | 160-169 s |
+| Presentation (slides) | 24 | PDF + Word + Text | 10 s | - |
+
+The presentation was measured with Chrome 158 (headless) running the extension's download engine.
 
 For the 307-page run the extension spent about 70 s loading and printing the pages and about 10 s building the Word file. Output sizes: PDF 22.5 MB, Word 12.1 MB, Text 0.3 MB.
 
@@ -51,9 +54,9 @@ Needs Chrome 120 or newer.
 
 ## Use
 
-**One document:** open it on Scribd and click the **Download** button at the bottom right of the page. Or click the toolbar icon, choose the formats, and press **Download**.
+**One document or presentation:** open it on Scribd and click the **Download** button at the bottom right of the page. Or click the toolbar icon, choose the formats, and press the big **Download this document** card.
 
-**Several documents:** click the toolbar icon, paste the links (one per line) and press **Download**. They are downloaded one after another.
+**Several documents:** click the toolbar icon, choose **Paste other links**, paste the links (one per line) and press **Download N documents**. They are downloaded one after another.
 
 Files are saved to your Downloads folder, named after the document.
 
@@ -104,7 +107,7 @@ cd extension
 npm test
 ```
 
-26 tests cover link parsing, bulk planning, error explanations, the layout engine, the ZIP writer and the Word writer.
+28 tests cover link parsing (including presentation and book links), bulk planning, error explanations, the layout engine, the ZIP writer and the Word writer.
 
 Checked against the Python downloader, with the extension loaded in real Chrome:
 
@@ -116,6 +119,8 @@ Checked against the Python downloader, with the extension loaded in real Chrome:
 | Bulk: 4 links (one invalid, one deleted document) | Valid ones saved, clear message for the other two |
 | Cancel mid-download | Stops within a page, background tab closed |
 | Download button on a live Scribd page | PDF saved |
+| Presentation link (`/presentation/...`, 24 slides), all formats | PDF has 24 sheets at the original slide size and matches the slides; Word and Text complete |
+| Popup in light and dark mode, on and off a Scribd page | Checked in the browser |
 
 ## Limitations
 
@@ -127,8 +132,18 @@ Same as the Python downloader's Word and Text export:
 
 Also:
 
+- Scribd books, audiobooks, podcasts and magazines cannot be saved: they are protected store items, not uploaded documents.
 - Downloads run one document at a time.
 - Keep Chrome open until a download finishes. Closing the browser, or the background tab, stops it.
+
+## Changelog
+
+**1.1.0**
+
+- Fixed: the extension did not start when installed from GitHub, because its `lib/` folder was missing from the repository (a Python `.gitignore` rule excluded it).
+- New: Scribd presentation links (`/presentation/...`), plus `/fullscreen/`, `/mobile/document/` and embed links.
+- New: clear message for book, audiobook and podcast links, which cannot be saved.
+- New: redesigned popup and in-page button: warm ivory surfaces, terracotta accent and serif titles, with dark mode and live progress.
 
 ## Disclaimer
 

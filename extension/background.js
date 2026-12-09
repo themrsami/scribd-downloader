@@ -57,8 +57,8 @@ function updateBadge() {
   if (current && current.total) text = `${Math.floor((100 * current.page) / current.total)}%`;
   else if (active.length) text = String(active.length);
   chrome.action.setBadgeText({ text });
-  chrome.action.setBadgeBackgroundColor({ color: '#141414' });
-  chrome.action.setBadgeTextColor?.({ color: '#FBF8F1' });
+  chrome.action.setBadgeBackgroundColor({ color: '#C96442' });
+  chrome.action.setBadgeTextColor?.({ color: '#FFFFFF' });
 }
 
 function notifyTab(job) {

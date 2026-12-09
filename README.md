@@ -5,7 +5,7 @@
 <h1 align="center">Scribd Downloader</h1>
 
 <p align="center">
-  <b>Download Scribd documents as PDF, TXT or DOCX for free - Fast, automated, and runs in background!</b>
+  <b>Download Scribd documents and presentations as PDF, TXT or DOCX for free - Fast, automated, and runs in background!</b>
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@ Both do the same job and give the same files: PDF, Word (DOCX) and Text, single 
 ### Chrome extension
 
 <p align="center">
-  <img src="extension/screenshots/popup-this-page.png" alt="Extension popup on a Scribd document page, with PDF, Word and Text selected" width="360">
+  <img src="extension/screenshots/popup-this-page.png" alt="Extension popup on a Scribd presentation page, with PDF and Word selected" width="360">
   &nbsp;&nbsp;
   <img src="extension/screenshots/popup-bulk-progress.png" alt="Extension popup during a bulk download, showing progress, a failed document and finished documents" width="360">
 </p>
@@ -57,7 +57,7 @@ Both do the same job and give the same files: PDF, Word (DOCX) and Text, single 
   <img src="extension/screenshots/page-button-saved.png" alt="Download button on a Scribd page showing Saved to Downloads" width="250">
 </p>
 
-<p align="center"><i>Left: on a Scribd document page. Right: a bulk download in progress. Below: the button added to Scribd pages.</i></p>
+<p align="center"><i>Left: on a Scribd presentation page. Right: a bulk download in progress. Below: the button added to Scribd document and presentation pages.</i></p>
 
 To install it, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the [`extension`](extension) folder. Full guide: [extension/README.md](extension/README.md).
 
@@ -81,7 +81,7 @@ The rest of this page documents the Python program.
 - **One-click download** - Just paste the Scribd URL and get your PDF
 - **PDF, TXT and editable DOCX** - Text and Word files are rebuilt from Scribd's own HTML, keeping fonts, sizes, colours, bold/italic, lists, columns and images
 - **Bulk download** - Pass several links, or a text file of links, in one run
-- **Any Scribd link** - Works with `/document/...` and legacy `/doc/...` links, locale sites (`de.`, `es.`, `fr.` ...), links without `www` or a title, and private shared links with `secret_password`
+- **Any Scribd link** - Works with `/document/...`, `/presentation/...` and legacy `/doc/...` links, locale sites (`de.`, `es.`, `fr.` ...), links without `www` or a title, and private shared links with `secret_password`
 - **Runs in background** - Headless Chrome, no browser window pops up
 - **No scrolling required** - Loads Scribd page data directly instead of simulating page-by-page scrolling
 - **Clean PDFs** - No cookie banners, toolbars, or watermarks
@@ -306,7 +306,7 @@ pip install --upgrade selenium
 ```
 
 ### "Invalid Scribd URL"
-Links from `de.scribd.com`, `es.scribd.com` and other locale sites, links without `www`, and links without a title are all supported. Only real document links work (`/document/<id>`, `/doc/<id>`); profile, search and book/audiobook pages are not documents.
+Links from `de.scribd.com`, `es.scribd.com` and other locale sites, links without `www`, and links without a title are all supported. Document and presentation links work (`/document/<id>`, `/presentation/<id>`, `/doc/<id>`); profile, search and book/audiobook pages are not documents.
 
 ### "No printable document pages were detected"
 The script now waits for the Scribd viewer (up to `SCRIBD_DOCUMENT_READY_TIMEOUT`, default `30` seconds) and then explains what it saw:

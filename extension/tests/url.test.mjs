@@ -9,6 +9,7 @@ import {
   readLinksFromText,
   redactUrl,
   sanitizeFilename,
+  unsupportedReason,
 } from '../lib/url.js';
 import { classifyLoadFailure } from '../lib/diagnostics.js';
 
@@ -116,4 +117,39 @@ test('explains why a document did not load', () => {
     assert.equal(reason.code, code, `${title} / ${body}`);
     assert.ok(reason.message.length > 20);
   }
+});
+
+test('presentations and other viewer links are documents too', () => {
+  const links = [
+    'https://www.scribd.com/presentation/750829343/Notes-Receivable',
+    'https://scribd.com/presentation/750829343',
+    'https://de.scribd.com/presentation/750829343/Notes-Receivable?language_settings_changed=English',
+    'https://www.scribd.com/fullscreen/750829343',
+    'https://www.scribd.com/mobile/document/750829343/Notes-Receivable',
+    'https://www.scribd.com/document/750829343/Notes-Receivable/extra',
+    'https://www.scribd.com/embeds/750829343/content?start_page=1&view_mode=scroll',
+    'https://m.scribd.com/doc/750829343',
+  ];
+  for (const link of links) {
+    const info = parseScribdUrl(link);
+    assert.ok(info, link);
+    assert.equal(info.docId, '750829343', link);
+    assert.equal(info.embedUrl, 'https://www.scribd.com/embeds/750829343/content', link);
+  }
+  assert.equal(parseScribdUrl('https://www.scribd.com/presentation/750829343/Notes-Receivable').kind, 'presentation');
+  assert.equal(baseNameFromUrl('https://www.scribd.com/presentation/750829343/Notes-Receivable'), 'Notes-Receivable');
+});
+
+test('books and audiobooks are explained, not silently rejected', () => {
+  for (const link of [
+    'https://www.scribd.com/book/123456/Some-Novel',
+    'https://www.scribd.com/read/123456/Some-Novel',
+    'https://www.scribd.com/audiobook/123456/Some-Audiobook',
+    'https://www.scribd.com/podcast/123456/Episode',
+  ]) {
+    assert.equal(parseScribdUrl(link), null, link);
+    assert.ok(unsupportedReason(link).length > 20, link);
+  }
+  assert.equal(unsupportedReason('https://www.scribd.com/document/1/x'), '');
+  assert.equal(unsupportedReason('https://example.com/book/1'), '');
 });

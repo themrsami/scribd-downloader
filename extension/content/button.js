@@ -1,4 +1,4 @@
-// Adds a small "Download" button to Scribd document pages.
+// Adds a floating "Download" button to Scribd document and presentation pages.
 // It hands the page's link to the extension; the download itself runs in the
 // background, so this script stays tiny. Styles live in a shadow root so the
 // page and the button cannot affect each other.
@@ -13,29 +13,57 @@
   root.innerHTML = `
     <style>
       :host { all: initial; }
-      .wrap { display: flex; align-items: center; gap: 6px; font: 14px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      * { box-sizing: border-box; }
+      .wrap {
+        display: flex; align-items: center; gap: 6px;
+        font: 14px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        animation: pop .3s cubic-bezier(.2,.8,.2,1);
+      }
+      @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
       button { font: inherit; cursor: pointer; border: 0; }
-      /* Cream, black and grey, to match the popup. */
-      .wrap { gap: 0; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); border-radius: 3px; }
       .main {
-        display: flex; align-items: center; gap: 8px;
-        max-width: 320px; padding: 10px 14px; border-radius: 3px 0 0 3px;
-        border: 1px solid #141414; background: #141414; color: #fbf8f1; font-weight: 600;
+        position: relative; overflow: hidden; isolation: isolate;
+        display: flex; align-items: center; gap: 10px;
+        max-width: 340px; padding: 7px 16px 7px 7px; border-radius: 12px;
+        background: #c96442; color: #fff;
+        box-shadow: 0 1px 2px rgba(110,50,25,.25), 0 6px 18px rgba(41,38,27,.18);
+        transition: background .2s, transform .2s cubic-bezier(.2,.8,.2,1);
       }
-      .main:hover { background: #2c2c2b; }
-      .main:focus-visible, .close:focus-visible { outline: 2px solid #141414; outline-offset: 2px; }
-      .main.done, .main.error { background: #fbf8f1; color: #141414; }
-      .main svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; }
-      .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .main:hover { background: #b5573a; }
+      .main:active { transform: scale(.98); }
+      .main:focus-visible, .close:focus-visible { outline: 2px solid #c96442; outline-offset: 2px; }
+      .fill {
+        position: absolute; inset: 0 auto 0 0; width: 0; z-index: -1;
+        background: rgba(255,255,255,.18);
+        transition: width .35s cubic-bezier(.2,.8,.2,1);
+      }
+      .icon {
+        flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
+        background: rgba(255,255,255,.18);
+      }
+      .icon svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font: 500 15px/1.2 ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+      .busy .icon svg { animation: bob 1.2s ease-in-out infinite; }
+      @keyframes bob { 50% { transform: translateY(2px); } }
+      .done { background: #3f7a4a; }
+      .done:hover { background: #356a3f; }
+      .error { background: #faf9f5; color: #b3412e; box-shadow: inset 0 0 0 1px #e5e2d6, 0 6px 18px rgba(41,38,27,.15); }
+      .error:hover { background: #f0eee6; }
+      .error .icon { background: #f6e9e2; }
+      .error .icon svg { stroke: #b3412e; }
       .close {
-        align-self: stretch; display: grid; place-items: center; width: 30px; border-radius: 0 3px 3px 0;
-        border: 1px solid #141414; border-left: 0; background: #f3eee3; color: #4a4a48; font-size: 16px; line-height: 1;
+        display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+        background: #faf9f5; color: #6f6c62; font-size: 16px; line-height: 1;
+        box-shadow: inset 0 0 0 1px #e5e2d6, 0 2px 8px rgba(41,38,27,.12);
+        transition: background .2s, color .2s;
       }
-      .close:hover { background: #e2dccf; color: #141414; }
+      .close:hover { background: #f0eee6; color: #29261b; }
     </style>
     <div class="wrap">
-      <button class="main" type="button" title="Save this document with Scribd Downloader">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12"/></svg>
+      <button class="main" type="button" title="Save with Scribd Downloader">
+        <span class="fill"></span>
+        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg></span>
         <span class="label" role="status">Download</span>
       </button>
       <button class="close" type="button" aria-label="Hide download button" title="Hide">&times;</button>
@@ -44,29 +72,31 @@
 
   const main = root.querySelector('.main');
   const label = root.querySelector('.label');
+  const fill = root.querySelector('.fill');
   let jobId = null;
   let busy = false;
 
-  function show(text, state = '') {
+  function show(text, state = '', percent = 0) {
     label.textContent = text;
     main.className = `main ${state}`.trim();
     main.title = text;
+    fill.style.width = `${percent}%`;
   }
 
   async function start() {
     if (busy) return;
     busy = true;
-    show('Starting…');
+    show('Starting…', 'busy');
     try {
       const result = await chrome.runtime.sendMessage({ type: 'enqueue', urls: [location.href], fromPage: true });
       if (result?.error) throw new Error(result.error);
-      if (result.added) show('Waiting…');
-      else if (result.duplicates) show('Already downloading…');
+      if (result.added) show('Waiting…', 'busy');
+      else if (result.duplicates) show('Already downloading…', 'busy');
       else {
         busy = false;
         show('Not a document page', 'error');
       }
-    } catch (error) {
+    } catch {
       busy = false;
       // Happens when the extension was reloaded or updated.
       show('Reload the page and try again', 'error');
@@ -79,12 +109,16 @@
     if (jobId && job.id !== jobId && job.status !== 'running') return;
     jobId = job.id;
     if (job.status === 'running') {
-      const percent = job.total ? ` ${Math.floor((100 * job.page) / job.total)}%` : '';
-      show(job.step === 'Downloading pages' ? `Downloading${percent}` : `${job.step || 'Starting'}…`);
+      const percent = job.total ? Math.floor((100 * job.page) / job.total) : 0;
+      show(
+        job.step === 'Downloading pages' ? `Downloading ${percent}%` : `${job.step || 'Starting'}…`,
+        'busy',
+        job.step === 'Downloading pages' ? percent : 0
+      );
     } else if (job.status === 'done') {
       busy = false;
       jobId = null;
-      show('✓ Saved to Downloads', 'done');
+      show('Saved to Downloads', 'done');
     } else if (job.status === 'cancelled') {
       busy = false;
       jobId = null;
