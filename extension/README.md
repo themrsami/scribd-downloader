@@ -1,6 +1,6 @@
 # Scribd Downloader - Chrome extension
 
-The same downloader as [`scribd-downloader.py`](../scribd-downloader.py), as a Chrome extension. No Python, no terminal: open a Scribd document or presentation and click **Download**.
+The same downloader as [`scribd-downloader.py`](../scribd-downloader.py), as a Chrome extension. No Python, no terminal: open a Scribd document or presentation, or a Studocu document, and click **Download**.
 
 It is not affiliated with Scribd.
 
@@ -9,9 +9,10 @@ It is not affiliated with Scribd.
 Everything the Python downloader does:
 
 - **PDF, Word and Text** - an exact PDF copy, an editable `.docx`, or plain `.txt`. Pick one or several.
-- **One click** - a Download button appears on Scribd document and presentation pages, and in the toolbar popup.
+- **One click** - a Download button appears on Scribd and Studocu document pages, and in the toolbar popup.
 - **Bulk download** - paste many links at once. Duplicates are skipped, a failed document does not stop the rest.
 - **Any Scribd link** - documents (`/document/`), presentations (`/presentation/`), old `/doc/`, `/fullscreen/` and `/mobile/document/` links, embed links (`/embeds/.../content`), locale sites (`de.`, `es.`, `fr.` ...), links without `https://` or a title, and private shared links with `secret_password`. Book and audiobook links get a clear message instead (they are protected ebooks, not page documents).
+- **Studocu too** - Studocu document links (`studocu.com/<country>/document/.../<id>`, plus `studocu.vn` and `studocu.id`) work in the popup, in bulk lists and with the page button. Only the pages Studocu shows to your browser are saved: if part of a document is Premium-only and you are not signed in to a Premium account, those pages are skipped and the download says how many.
 - **Clear errors** - if a document does not load, it says why: deleted document, "verify you are human" check, blocked network, wrong password, or login page.
 - **Progress, cancel and retry** - page-by-page progress in the popup and on the toolbar icon.
 - **No login, no server** - everything runs in your own browser. Nothing is sent anywhere except to Scribd.
@@ -97,6 +98,7 @@ It follows the same steps as the Python script, using the browser you already ha
 | `storage` | Remember your format choice and the download list |
 | `offscreen` | Hand finished files to Chrome's download manager |
 | `scribd.com`, `scribdassets.com` | Open documents and fetch their images |
+| `studocu.com`, `studocu.vn`, `studocu.id` | Open Studocu documents and fetch their images |
 
 ## Tests
 
@@ -107,7 +109,7 @@ cd extension
 npm test
 ```
 
-28 tests cover link parsing (including presentation and book links), bulk planning, error explanations, the layout engine, the ZIP writer and the Word writer.
+30 tests cover link parsing (including presentation, book and Studocu links), bulk planning, error explanations, the layout engine, the ZIP writer and the Word writer.
 
 Checked against the Python downloader, with the extension loaded in real Chrome:
 
@@ -133,10 +135,15 @@ Same as the Python downloader's Word and Text export:
 Also:
 
 - Scribd books, audiobooks, podcasts and magazines cannot be saved: they are protected store items, not uploaded documents.
+- Studocu: pages that Studocu does not show to your browser (Premium pages when you are not signed in to Premium) are not saved. The extension never unlocks them.
 - Downloads run one document at a time.
 - Keep Chrome open until a download finishes. Closing the browser, or the background tab, stops it.
 
 ## Changelog
+
+**1.2.0**
+
+- New: Studocu documents. Paste a Studocu link or click the button on a Studocu document page; you get the same PDF, Word and Text files. Pages Studocu does not show to your browser are skipped and counted in the result.
 
 **1.1.0**
 

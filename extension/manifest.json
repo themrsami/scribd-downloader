@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Scribd Downloader",
-  "version": "1.1.0",
-  "description": "Save Scribd documents and presentations as PDF, Word or text. One click, bulk downloads, no login.",
+  "version": "1.2.0",
+  "description": "Save Scribd and Studocu documents and presentations as PDF, Word or text. One click, bulk downloads, no login.",
   "minimum_chrome_version": "120",
   "icons": {
     "16": "icons/icon-16.png",
@@ -23,8 +23,19 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["debugger", "downloads", "storage", "offscreen"],
-  "host_permissions": ["*://*.scribd.com/*", "*://*.scribdassets.com/*"],
+  "permissions": [
+    "debugger",
+    "downloads",
+    "storage",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "*://*.scribd.com/*",
+    "*://*.scribdassets.com/*",
+    "*://*.studocu.com/*",
+    "*://*.studocu.vn/*",
+    "*://*.studocu.id/*"
+  ],
   "content_scripts": [
     {
       "matches": [
@@ -32,9 +43,13 @@
         "*://*.scribd.com/doc/*",
         "*://*.scribd.com/presentation/*",
         "*://*.scribd.com/mobile/document/*",
-        "*://*.scribd.com/fullscreen/*"
+        "*://*.scribd.com/fullscreen/*",
+        "*://*.studocu.com/*/document/*",
+        "*://*.studocu.com/document/*"
       ],
-      "js": ["content/button.js"],
+      "js": [
+        "content/button.js"
+      ],
       "run_at": "document_idle"
     }
   ]

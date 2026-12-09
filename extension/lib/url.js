@@ -1,5 +1,5 @@
-// Scribd link handling: which links are documents, their embed URL, safe
-// file names, and turning a pasted list into a download plan.
+// Link handling for Scribd and Studocu: which links are documents, where to
+// open them, safe file names, and turning a pasted list into a download plan.
 
 export const SUPPORTED_FORMATS = ['pdf', 'docx', 'txt'];
 
@@ -24,14 +24,27 @@ export function isScribdHost(hostname) {
   return host === 'scribd.com' || host.endsWith('.scribd.com');
 }
 
-function toUrl(link) {
+// Studocu runs on studocu.com (with country paths such as /row/, /pk/,
+// /en-gb/) plus a few country domains.
+const STUDOCU_DOMAINS = ['studocu.com', 'studocu.vn', 'studocu.id'];
+
+export function isStudocuHost(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  return STUDOCU_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
+// /<country>/document/<institution>/<course>/<title>/<id>; the id is the last
+// path part. Some countries use a translated word for "document".
+const STUDOCU_PATH = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/|row\/)?(?:document|documento|dokument|tai-lieu|dokumen)\/(?:[^/]+\/)*?([^/]+)\/(\d+)\/?$/i;
+
+function toUrl(link, isHost = isScribdHost) {
   let text = String(link ?? '').trim();
   if (!text) return null;
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) text = `https://${text}`;
   try {
     const url = new URL(text);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-    if (!isScribdHost(url.hostname)) return null;
+    if (!isHost(url.hostname)) return null;
     return url;
   } catch {
     return null;
@@ -65,7 +78,33 @@ export function parseScribdUrl(link) {
   let embedUrl = `https://www.scribd.com/embeds/${docId}/content`;
   if (secretPassword) embedUrl += `?secret_password=${encodeURIComponent(secretPassword)}`;
 
-  return { docId, slug, kind, secretPassword, embedUrl };
+  return { site: 'scribd', key: docId, docId, slug, kind, secretPassword, embedUrl, openUrl: embedUrl };
+}
+
+/**
+ * Parse a Studocu document link.
+ * Returns { site: 'studocu', key, docId, slug, kind, openUrl } or null.
+ */
+export function parseStudocuUrl(link) {
+  const url = toUrl(link, isStudocuHost);
+  if (!url) return null;
+  const match = url.pathname.match(STUDOCU_PATH);
+  if (!match) return null;
+  const docId = match[2];
+  return {
+    site: 'studocu',
+    key: `studocu:${docId}`,
+    docId,
+    slug: decode(match[1]),
+    kind: 'document',
+    secretPassword: null,
+    openUrl: `https://${url.hostname.toLowerCase()}${url.pathname}`,
+  };
+}
+
+/** Any supported document link (Scribd or Studocu), or null. */
+export function parseDocumentUrl(link) {
+  return parseScribdUrl(link) || parseStudocuUrl(link);
 }
 
 /**
@@ -99,7 +138,7 @@ export function sanitizeFilename(name, fallback = 'scribd_document') {
 }
 
 export function baseNameFromUrl(link) {
-  const info = parseScribdUrl(link);
+  const info = parseDocumentUrl(link);
   if (info) return sanitizeFilename(info.slug || info.docId);
   const path = String(link ?? '').split(/[?#]/)[0].replace(/\/+$/, '');
   return sanitizeFilename(decode(path.split('/').pop() || ''));
@@ -134,16 +173,16 @@ export function planDownloads(urls, reserved = {}) {
   const duplicates = [];
 
   for (const url of urls || []) {
-    const info = parseScribdUrl(url);
+    const info = parseDocumentUrl(url);
     if (!info) {
       invalid.push(url);
       continue;
     }
-    if (seenIds.has(info.docId)) {
+    if (seenIds.has(info.key)) {
       duplicates.push(url);
       continue;
     }
-    seenIds.add(info.docId);
+    seenIds.add(info.key);
 
     let baseName = baseNameFromUrl(url);
     if (usedNames.has(baseName.toLowerCase())) baseName = `${baseName}-${info.docId}`;

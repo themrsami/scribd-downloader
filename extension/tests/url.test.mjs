@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   baseNameFromUrl,
   normalizeFormats,
+  parseDocumentUrl,
   parseScribdUrl,
   planDownloads,
   readLinksFromText,
@@ -152,4 +153,43 @@ test('books and audiobooks are explained, not silently rejected', () => {
   }
   assert.equal(unsupportedReason('https://www.scribd.com/document/1/x'), '');
   assert.equal(unsupportedReason('https://example.com/book/1'), '');
+});
+
+test('Studocu document links', () => {
+  const link =
+    'https://www.studocu.com/row/document/pakistan-international-public-school/ecp-syllabus-for-2025/ecp-syllabus-senior-junior-assistant-test-patterns-and-composition/133957109?sid=638f6bfc';
+  const info = parseDocumentUrl(link);
+  assert.equal(info.site, 'studocu');
+  assert.equal(info.docId, '133957109');
+  assert.equal(info.key, 'studocu:133957109');
+  assert.equal(info.slug, 'ecp-syllabus-senior-junior-assistant-test-patterns-and-composition');
+  assert.ok(!info.openUrl.includes('sid='), 'tracking id is dropped');
+  assert.equal(baseNameFromUrl(link), 'ecp-syllabus-senior-junior-assistant-test-patterns-and-composition');
+
+  for (const ok of [
+    'studocu.com/pk/document/university-of-karachi/accounting/advance-accounting-notes/1615416',
+    'https://www.studocu.com/en-gb/document/a/b/c/42/',
+    'https://www.studocu.com/document/a/b/c/42',
+    'https://www.studocu.vn/vn/document/a/b/c/42',
+  ]) {
+    assert.equal(parseDocumentUrl(ok)?.site, 'studocu', ok);
+  }
+  for (const bad of [
+    'https://www.studocu.com/row/quiz/accounting-notes-ta-098/6634710',
+    'https://www.studocu.com/row/course/a/b/7097485',
+    'https://www.studocu.com/row/search/accounting',
+    'https://evilstudocu.com/row/document/a/b/c/42',
+  ]) {
+    assert.equal(parseDocumentUrl(bad), null, bad);
+  }
+});
+
+test('a Scribd and a Studocu document with the same number are both kept', () => {
+  const plan = planDownloads([
+    'https://www.scribd.com/document/42/x',
+    'https://www.studocu.com/row/document/a/b/x/42',
+    'https://www.studocu.com/pk/document/a/b/x/42',
+  ]);
+  assert.equal(plan.jobs.length, 2);
+  assert.equal(plan.duplicates.length, 1);
 });

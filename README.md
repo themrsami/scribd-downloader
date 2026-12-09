@@ -41,7 +41,8 @@ Both do the same job and give the same files: PDF, Word (DOCX) and Text, single 
 | | Chrome extension | Python program |
 |---|---|---|
 | **Best for** | Everyone. No setup beyond loading the extension | Scripts, servers and automation |
-| **How you use it** | Click **Download** on a Scribd page, or paste links in the popup | Run one command in a terminal |
+| **How you use it** | Click **Download** on a Scribd or Studocu page, or paste links in the popup | Run one command in a terminal |
+| **Sites** | Scribd and Studocu | Scribd |
 | **Needs** | Chrome 120+ | Python 3.10+ and Chrome |
 | **Guide** | [extension/README.md](extension/README.md) | [Installation](#installation) and [Usage](#usage) below |
 

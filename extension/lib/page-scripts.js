@@ -183,9 +183,9 @@ export function isolatePage(pageNum) {
 
 /**
  * Read text runs and images of loaded pages, in the CSS pixel space of each
- * #outer_page box (1px = 0.75pt).
+ * page box (#outer_page_<n> on Scribd, #sdl-page-<n> for Studocu copies; 1px = 0.75pt).
  */
-export function extractPages(pageNumbers) {
+export function extractPages(pageNumbers, idPrefix = 'outer_page_') {
   const scaleCache = new Map();
   const measure = document.createElement('canvas').getContext('2d');
 
@@ -234,7 +234,7 @@ export function extractPages(pageNumbers) {
   }
 
   return pageNumbers.map((pageNum) => {
-    const outer = document.getElementById(`outer_page_${pageNum}`);
+    const outer = document.getElementById(`${idPrefix}${pageNum}`);
     if (!outer) return { pageNum, width: 0, height: 0, runs: [], images: [] };
     const base = outer.getBoundingClientRect();
     const textRoots = outer.querySelectorAll('.text_layer');

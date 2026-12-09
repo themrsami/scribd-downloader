@@ -1,4 +1,4 @@
-// Adds a floating "Download" button to Scribd document and presentation pages.
+// Adds a floating "Download" button to Scribd and Studocu document pages.
 // It hands the page's link to the extension; the download itself runs in the
 // background, so this script stays tiny. Styles live in a shadow root so the
 // page and the button cannot affect each other.
@@ -61,7 +61,7 @@
       .close:hover { background: #f0eee6; color: #29261b; }
     </style>
     <div class="wrap">
-      <button class="main" type="button" title="Save with Scribd Downloader">
+      <button class="main" type="button" title="Save with Scribd Downloader (works on Studocu too)">
         <span class="fill"></span>
         <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg></span>
         <span class="label" role="status">Download</span>

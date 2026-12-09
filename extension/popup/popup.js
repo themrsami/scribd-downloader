@@ -1,4 +1,4 @@
-import { normalizeFormats, parseScribdUrl, readLinksFromText, unsupportedReason } from '../lib/url.js';
+import { normalizeFormats, parseDocumentUrl, readLinksFromText, unsupportedReason } from '../lib/url.js';
 
 const REPO_URL = 'https://github.com/themrsami/scribd-downloader';
 const FORMAT_NAMES = { pdf: 'PDF', docx: 'Word', txt: 'Text' };
@@ -32,7 +32,7 @@ const els = {
   formats: [...document.querySelectorAll('input[name="format"]')],
 };
 
-/** The Scribd document open in the current tab, if any. */
+/** The Scribd or Studocu document open in the current tab, if any. */
 let currentDoc = null;
 /** true = download the current page; false = use the links box. */
 let usePage = false;
@@ -60,7 +60,7 @@ function refreshHero() {
   } else {
     els.downloadLabel.textContent =
       linkCount > 1 ? `Download ${linkCount} documents` : linkCount === 1 ? 'Download 1 document' : 'Download from links';
-    els.heroSub.textContent = linkCount ? 'Saved one after another to Downloads' : 'Paste Scribd links below to start';
+    els.heroSub.textContent = linkCount ? 'Saved one after another to Downloads' : 'Paste Scribd or Studocu links below to start';
     els.download.disabled = !formats.length || !linkCount;
   }
   if (!formats.length) els.heroSub.textContent = 'Turn on at least one format below';
@@ -96,10 +96,10 @@ function setMode(page) {
 
 function titleFromTab(tab, info) {
   const cleaned = (tab.title || '')
-    .replace(/\s*[|–—-]\s*Scribd\s*$/i, '')
+    .replace(/\s*[|–—-]\s*(Scribd|Studocu)\s*$/i, '')
     .replace(/\s*\|\s*PDF.*$/i, '')
     .trim();
-  if (cleaned && !/^scribd$/i.test(cleaned)) return cleaned;
+  if (cleaned && !/^(scribd|studocu)$/i.test(cleaned)) return cleaned;
   return info.slug ? info.slug.replace(/[-_]+/g, ' ') : `Document ${info.docId}`;
 }
 
@@ -204,8 +204,8 @@ function explainInvalid(invalid) {
   const reason = invalid.map(unsupportedReason).find(Boolean);
   if (reason) return reason;
   return invalid.length === 1
-    ? 'One link is not a Scribd document or presentation link.'
-    : `${invalid.length} links are not Scribd document or presentation links.`;
+    ? 'One link is not a Scribd or Studocu document link.'
+    : `${invalid.length} links are not Scribd or Studocu document links.`;
 }
 
 async function startDownload() {
@@ -262,7 +262,7 @@ async function init() {
   // popup.html?url=...&title=... previews the popup for a given page.
   const preview = new URLSearchParams(location.search);
   const tab = preview.get('url') ? { url: preview.get('url'), title: preview.get('title') || '' } : tabs[0];
-  const info = tab?.url ? parseScribdUrl(tab.url) : null;
+  const info = tab?.url ? parseDocumentUrl(tab.url) : null;
   if (info) currentDoc = { url: tab.url, info, title: titleFromTab(tab, info) };
 
   // Turn off transitions for the first paint so the links box does not animate open.

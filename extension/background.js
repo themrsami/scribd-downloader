@@ -151,21 +151,26 @@ async function runJob(job) {
     const text = new TextEncoder().encode(renderText(result.pages));
     files.push({ format: 'txt', downloadId: await saveFile(text, `${job.name}.txt`, MIME.txt) });
   }
-  let warning = '';
+  const notes = [];
+  if (result.lockedPages) {
+    notes.push(
+      `${result.lockedPages} of ${result.totalPages} pages are locked on Studocu (Premium) and were not saved`
+    );
+  }
   if (job.formats.includes('docx')) {
     await update(job, { step: 'Building Word file' }, { force: true });
     const loadImage = createImageLoader();
     // Download the document's images several at a time before building.
     await loadImage.preload(result.pages.flatMap((page) => page.images.map((image) => image.src)));
     const { bytes, failedImages } = await buildDocx(result.pages, { loadImage });
-    if (failedImages) warning = `${failedImages} image${failedImages === 1 ? '' : 's'} could not be added to the Word file.`;
+    if (failedImages) notes.push(`${failedImages} image${failedImages === 1 ? '' : 's'} could not be added to the Word file`);
     await update(job, { step: 'Saving Word file' }, { force: true });
     files.push({ format: 'docx', downloadId: await saveFile(bytes, `${job.name}.docx`, MIME.docx) });
   }
 
   await update(
     job,
-    { status: 'done', step: '', page: result.pageCount, total: result.pageCount, files, warning },
+    { status: 'done', step: '', page: result.pageCount, total: result.pageCount, files, warning: notes.join('. ') },
     { force: true }
   );
 }
@@ -210,11 +215,12 @@ async function enqueue(urls, formats, sourceTabId) {
   for (const item of plan.jobs) {
     jobs.push({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      docId: item.info.docId,
+      docId: item.info.key,
+      site: item.info.site,
       name: item.baseName,
       title: item.info.slug ? item.info.slug.replace(/[-_]+/g, ' ').trim() : `Document ${item.info.docId}`,
       displayUrl: redactUrl(item.url.trim()),
-      embedUrl: item.info.embedUrl,
+      openUrl: item.info.openUrl,
       formats: chosen,
       status: 'queued',
       step: '',
