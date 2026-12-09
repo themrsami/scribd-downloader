@@ -5,7 +5,7 @@
 <h1 align="center">Scribd Downloader</h1>
 
 <p align="center">
-  <b>Download Scribd documents and presentations as PDF, TXT or DOCX for free - Fast, automated, and runs in background!</b>
+  <b>Download Scribd documents and presentations, and Studocu documents, as PDF, TXT or DOCX for free - Fast, automated, and runs in background!</b>
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@
 
 ## Two ways to use it
 
-Both do the same job and give the same files: PDF, Word (DOCX) and Text, single or bulk downloads, any Scribd link, no login.
+Both give the same files: PDF, Word (DOCX) and Text, single or bulk downloads, any Scribd link, no login. The Chrome extension also downloads **Studocu** documents.
 
 | | Chrome extension | Python program |
 |---|---|---|
@@ -60,6 +60,8 @@ Both do the same job and give the same files: PDF, Word (DOCX) and Text, single 
 
 <p align="center"><i>Left: on a Scribd presentation page. Right: a bulk download in progress. Below: the button added to Scribd document and presentation pages.</i></p>
 
+Works on Scribd documents and presentations and on Studocu documents (`studocu.com/<country>/document/...`). On Studocu it saves the pages Studocu shows to your browser; Premium-only pages are skipped and counted.
+
 To install it, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the [`extension`](extension) folder. Full guide: [extension/README.md](extension/README.md).
 
 ### Python program
@@ -73,7 +75,7 @@ pip install -r requirements.txt
 python scribd-downloader.py https://www.scribd.com/document/123456789/Document-Title --format pdf,docx
 ```
 
-The rest of this page documents the Python program.
+The rest of this page documents the Python program, which supports Scribd only.
 
 ---
 
