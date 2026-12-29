@@ -1,0 +1,61 @@
+name: Build Linux AppImage
+on:
+  workflow_dispatch:
+  push:
+    branches: [desktop-appimage]
+    paths:
+      - 'desktop/**'
+      - 'build-appimage.sh'
+      - 'scribd-downloader.py'
+      - 'requirements.txt'
+      - '.github/workflows/appimage.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2 libegl1 libgl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-keysyms1 libxcb-icccm4 libxcb-shape0 desktop-file-utils squashfs-tools xvfb xauth
+          curl --fail --location --retry 3 https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage -o /tmp/appimagetool.AppImage
+          chmod +x /tmp/appimagetool.AppImage
+          cd /tmp
+          ./appimagetool.AppImage --appimage-extract
+          printf '%s\n' '#!/bin/sh' 'exec /tmp/squashfs-root/AppRun "$@"' | sudo tee /usr/local/bin/appimagetool >/dev/null
+          sudo chmod +x /usr/local/bin/appimagetool
+          command -v desktop-file-validate
+          appimagetool --version
+      - name: Check GUI syntax
+        run: python -m py_compile desktop/app.py
+      - name: Build AppImage
+        run: bash build-appimage.sh
+      - name: Check output
+        run: |
+          test -s Scribd-Downloader-x86_64.AppImage
+          chmod +x Scribd-Downloader-x86_64.AppImage
+          ./Scribd-Downloader-x86_64.AppImage --appimage-extract >/dev/null
+          test -x squashfs-root/usr/bin/scribd-gui
+          test -x squashfs-root/usr/bin/scribd-cli
+          squashfs-root/usr/bin/scribd-cli --help
+          set +e
+          xvfb-run -a env QT_QPA_PLATFORM=xcb timeout 8s squashfs-root/AppRun
+          status=$?
+          set -e
+          if [ "$status" -ne 124 ]; then
+            echo "GUI failed startup smoke test: $status"
+            exit 1
+          fi
+          sha256sum Scribd-Downloader-x86_64.AppImage > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Scribd-Downloader-linux-x86_64
+          path: |
+            Scribd-Downloader-x86_64.AppImage
+            SHA256SUMS
+          if-no-files-found: error
