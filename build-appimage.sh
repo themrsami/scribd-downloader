@@ -5,7 +5,37 @@ python -m venv .build-venv
 source .build-venv/bin/activate
 python -m pip install -r requirements.txt -r desktop/requirements.txt
 python -m PyInstaller --noconfirm --clean --onedir --name scribd-gui desktop/app.py
-python -m PyInstaller --noconfirm --clean --onefile --name scribd-cli scribd-downloader.py
+# Selenium resolves browser classes via importlib at runtime. Bundle its
+# dynamic modules and the Selenium Manager executable, not just static imports.
+hook_dir="$(mktemp -d)"
+trap 'rm -rf "$hook_dir"' EXIT
+cat > "$hook_dir/selenium_smoke.py" <<'PY'
+import sys
+
+if sys.argv[1:] == ["--bundle-self-test"]:
+    from selenium import webdriver
+    from selenium.webdriver.chrome.webdriver import WebDriver
+    from selenium.webdriver.common.selenium_manager import SeleniumManager
+
+    assert webdriver.Chrome is WebDriver
+    manager = SeleniumManager._get_binary()
+    assert manager.is_file(), f"Selenium Manager missing: {manager}"
+    options = webdriver.ChromeOptions()
+    options.add_argument("--headless=new")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    with webdriver.Chrome(options=options) as driver:
+        driver.get("data:text/html,<title>Bundle smoke test</title>")
+        assert driver.title == "Bundle smoke test"
+    print("Packaged Chrome WebDriver and Selenium Manager smoke test passed.", flush=True)
+    sys.exit(0)
+PY
+python -m PyInstaller --noconfirm --clean --onefile --name scribd-cli \
+  --collect-all selenium --hidden-import selenium.webdriver.chrome.webdriver \
+  --runtime-hook "$hook_dir/selenium_smoke.py" scribd-downloader.py
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    timeout 120s dist/scribd-cli --bundle-self-test
+fi
 mkdir -p AppDir/usr/bin
 cp -a dist/scribd-gui/. AppDir/usr/bin/
 cp dist/scribd-cli AppDir/usr/bin/
