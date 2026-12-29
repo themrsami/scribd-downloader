@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 from PySide6.QtCore import QProcess, QSettings
 from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPlainTextEdit, QComboBox, QLineEdit, QPushButton, QFileDialog,
-    QProgressBar, QMessageBox, QCheckBox)
+    QProgressBar, QMessageBox)
 
 class Window(QWidget):
     def __init__(self):
@@ -30,8 +30,6 @@ class Window(QWidget):
         browse.clicked.connect(self.browse)
         row.addWidget(browse)
         layout.addLayout(row)
-        self.permission = QCheckBox("I have permission to download these documents.")
-        layout.addWidget(self.permission)
         row = QHBoxLayout()
         self.start = QPushButton("Download")
         self.start.clicked.connect(self.download)
@@ -61,8 +59,8 @@ class Window(QWidget):
 
     def download(self):
         urls = self.urls.toPlainText().split()
-        if not urls or not self.permission.isChecked():
-            QMessageBox.warning(self, "Check input", "Enter URLs and confirm download permission.")
+        if not urls:
+            QMessageBox.warning(self, "Check input", "Enter at least one Scribd URL.")
             return
         for url in urls:
             try:

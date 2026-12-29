@@ -2689,6 +2689,99 @@ def export_single_page(driver, index, page_count, spool_dir):
     return page_path
 
 
+def export_pdf_batch(driver, page_numbers, spool_dir):
+    """Print consecutive, equally sized pages together. Return None on unsafe layout."""
+    from pypdf import PdfReader
+
+    if len(page_numbers) < 2 or os.getenv("SCRIBD_FAST_PDF", "1").lower() in ("0", "false", "no"):
+        return None
+
+    try:
+        driver.execute_cdp_cmd("Emulation.setEmulatedMedia", {"media": ""})
+        geometry = driver.execute_script(
+            """
+            const all = Array.from(document.querySelectorAll('.outer_page'));
+            const selected = arguments[0].map(n => all[n - 1]);
+            document.getElementById('isolated-page-print-style')?.remove();
+            if (selected.some(p => !p) ||
+                selected.some(p => p.parentElement !== selected[0].parentElement)) {
+                return null;
+            }
+            const sizes = selected.map(p => {
+                const r = p.getBoundingClientRect();
+                return [Math.ceil(r.width), Math.ceil(r.height)];
+            });
+            const [w, h] = sizes[0];
+            if (w <= 0 || h <= 0 || sizes.some(s => s[0] !== w || s[1] !== h)) {
+                return null;
+            }
+            all.forEach(p => p.removeAttribute('data-fast-pdf'));
+            selected.forEach((p, i) =>
+                p.setAttribute('data-fast-pdf', i === 0 ? 'first' : 'next'));
+            selected[0].parentElement.setAttribute('data-fast-pdf-root', 'true');
+            const style = document.createElement('style');
+            style.id = 'fast-pdf-print-style';
+            style.textContent = '@page {size: ' + w + 'px ' + h + 'px; margin: 0;}'
+                + '@media print {'
+                + 'html,body {margin:0!important;padding:0!important;width:' + w + 'px!important;'
+                + 'height:auto!important; overflow:visible!important;}'
+                + '[data-fast-pdf-root] {display:block!important;position:static!important;'
+                + 'height:auto!important;max-height:none!important;margin:0!important;padding:0!important;'
+                + 'overflow:visible!important;}'
+                + '.outer_page {display:none!important;}'
+                + '.outer_page[data-fast-pdf] {display:block!important;visibility:visible!important;'
+                + 'position:relative!important;top:auto!important;left:auto!important;right:auto!important;'
+                + 'bottom:auto!important;margin:0!important;padding:0!important;transform:none!important;'
+                + 'width:' + w + 'px!important;height:' + h + 'px!important;'
+                + 'box-sizing:border-box!important;min-width:0!important;min-height:0!important;'
+                + 'max-width:none!important;max-height:none!important;'
+                + 'overflow:hidden!important;break-inside:avoid!important;break-after:auto!important;'
+                + 'page-break-after:auto!important;break-before:auto!important;}'
+                + '.outer_page[data-fast-pdf="next"] {break-before:page!important;page-break-before:always!important;}'
+                + '}';
+            document.head.appendChild(style);
+            return [w, h];
+            """,
+            page_numbers,
+        )
+        if not geometry:
+            return None
+        width, height = geometry
+        result = driver.execute_cdp_cmd("Page.printToPDF", {
+            "displayHeaderFooter": False, "printBackground": True,
+            "scale": 1, "paperWidth": width / 96, "paperHeight": height / 96,
+            "marginTop": 0, "marginBottom": 0, "marginLeft": 0, "marginRight": 0,
+            "preferCSSPageSize": True, "transferMode": "ReturnAsBase64",
+        })
+        pdf_bytes = base64.b64decode(result["data"])
+        reader = PdfReader(BytesIO(pdf_bytes))
+        if len(reader.pages) != len(page_numbers):
+            print(f"  Batch pagination mismatch: {len(reader.pages)} sheets; using individual pages.")
+            return None
+        # Chrome rounds CSS pixels to PDF points. Reject unexpected sheet sizes.
+        if any(abs(float(p.mediabox.width) - width * 0.75) > 1.5 or
+               abs(float(p.mediabox.height) - height * 0.75) > 1.5
+               for p in reader.pages):
+            print("  Batch paper size mismatch; using individual pages.")
+            return None
+        path = os.path.join(spool_dir, f"batch-{page_numbers[0]:08d}.pdf")
+        with open(path, "wb") as handle:
+            handle.write(pdf_bytes)
+        print(f"  Fast PDF: pages {page_numbers[0]}-{page_numbers[-1]} in one print operation.", flush=True)
+        return path
+    except Exception as error:
+        print(f"  Fast PDF unavailable ({type(error).__name__}); using individual pages.", flush=True)
+        return None
+    finally:
+        driver.execute_script(
+            """
+            document.getElementById('fast-pdf-print-style')?.remove();
+            document.querySelectorAll('[data-fast-pdf]').forEach(p => p.removeAttribute('data-fast-pdf'));
+            document.querySelectorAll('[data-fast-pdf-root]').forEach(p => p.removeAttribute('data-fast-pdf-root'));
+            """
+        )
+
+
 def save_pdf_pages_individually(
     driver,
     filename,
@@ -2740,45 +2833,25 @@ def save_pdf_pages_individually(
     page_files = []
 
     try:
-        for index in range(page_count):
-            if index % DEFAULT_EXPORT_BATCH_SIZE == 0:
-                batch_end = min(
-                    page_count,
-                    index + DEFAULT_EXPORT_BATCH_SIZE,
-                )
-                batch_page_numbers = list(
-                    range(index + 1, batch_end + 1)
-                )
-                print(
-                    f"  Loading page batch "
-                    f"{index + 1}-{batch_end}/{page_count}..."
-                )
-                load_page_batch(
-                    driver,
-                    batch_page_numbers,
-                )
-                if on_batch_loaded is not None:
-                    on_batch_loaded(batch_page_numbers)
-
+        for index in range(0, page_count, DEFAULT_EXPORT_BATCH_SIZE):
+            batch_end = min(page_count, index + DEFAULT_EXPORT_BATCH_SIZE)
+            batch_page_numbers = list(range(index + 1, batch_end + 1))
+            print(f"  Loading page batch {index + 1}-{batch_end}/{page_count}...", flush=True)
+            load_page_batch(driver, batch_page_numbers)
+            if on_batch_loaded is not None:
+                on_batch_loaded(batch_page_numbers)
             if write_pdf:
-                page_path = export_single_page(
-                    driver,
-                    index,
-                    page_count,
-                    spool.name,
-                )
-                if page_path:
-                    page_files.append(page_path)
-
-            is_batch_end = (
-                (index + 1) % DEFAULT_EXPORT_BATCH_SIZE == 0
-                or index + 1 == page_count
-            )
-            if is_batch_end:
-                release_page_batch(
-                    driver,
-                    batch_page_numbers,
-                )
+                configure_command_timeout(driver, timeout_seconds)
+                batch_path = export_pdf_batch(driver, batch_page_numbers, spool.name)
+                if batch_path:
+                    page_files.append(batch_path)
+                else:
+                    for page_index in range(index, batch_end):
+                        page_path = export_single_page(driver, page_index, page_count, spool.name)
+                        if not page_path:
+                            raise RuntimeError(f"Page {page_index + 1} could not be exported.")
+                        page_files.append(page_path)
+            release_page_batch(driver, batch_page_numbers)
 
         if not write_pdf:
             return None
@@ -2791,7 +2864,7 @@ def save_pdf_pages_individually(
 
         print(
             f"Merging {len(page_files)} "
-            "disk-spooled PDF pages..."
+            "disk-spooled PDF chunks..."
         )
         temp_name = f"{filename}.part"
         writer = PdfWriter()

@@ -4,6 +4,9 @@ cd "$(dirname "$0")"
 python -m venv .build-venv
 source .build-venv/bin/activate
 python -m pip install -r requirements.txt -r desktop/requirements.txt
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    timeout 120s python desktop/test_fast_pdf.py
+fi
 python -m PyInstaller --noconfirm --clean --onedir --name scribd-gui desktop/app.py
 # Selenium resolves browser classes via importlib at runtime. Bundle its
 # dynamic modules and the Selenium Manager executable, not just static imports.
