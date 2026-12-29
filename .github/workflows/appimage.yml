@@ -27,7 +27,8 @@ jobs:
           chmod +x /tmp/appimagetool.AppImage
           cd /tmp
           ./appimagetool.AppImage --appimage-extract
-          sudo ln -s /tmp/squashfs-root/AppRun /usr/local/bin/appimagetool
+          printf '%s\n' '#!/bin/sh' 'exec /tmp/squashfs-root/AppRun "$@"' | sudo tee /usr/local/bin/appimagetool >/dev/null
+          sudo chmod +x /usr/local/bin/appimagetool
       - name: Check GUI syntax
         run: python -m py_compile desktop/app.py
       - name: Build AppImage
